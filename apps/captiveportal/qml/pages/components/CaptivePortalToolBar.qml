@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2014 - 2021 Jolla Ltd.
  * Copyright (c) 2019 Open Mobile Platform LLC.
+ * Copyright (c) 2026 Jolla Mobile Ltd
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
@@ -22,6 +23,9 @@ Column {
     property bool finding
     property int pdfRequest
     readonly property var contentItem: webView.contentItem
+    readonly property var security: contentItem && contentItem.security
+    readonly property bool connectionDetailsEnabled: WebUtils.sparse && /^https?:\/\//i.test(url)
+                                                 && security && security.validState
     readonly property real rowHeight: height
     readonly property int maxRowCount: 1
 
@@ -113,6 +117,39 @@ Column {
         height: Theme.paddingMedium
     }
 
+    Component {
+        id: connectionPage
+
+        Page {
+            SilicaFlickable {
+                anchors.fill: parent
+                contentHeight: connectionColumn.height
+
+                Column {
+                    id: connectionColumn
+
+                    width: parent.width
+                    bottomPadding: Theme.paddingLarge
+
+                    PageHeader {
+                        title: WebUtils.displayableUrl(toolBarRow.url)
+                    }
+
+                    Shared.ConnectionSummary {
+                        width: parent.width
+                        visible: toolBarRow.connectionDetailsEnabled
+                        security: toolBarRow.security
+                        onShowCertDetail: pageStack.animatorPush("com.jolla.settings.system.CertificateDetailsPage",
+                                                                 {"website": security.subjectDisplayName,
+                                                                  "details": security.serverCertDetails})
+                    }
+                }
+
+                VerticalScrollDecorator {}
+            }
+        }
+    }
+
     Row {
         visible: finding
         width: parent.width
@@ -168,25 +205,34 @@ Column {
             onTapped: webView.goBack()
         }
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
+        BackgroundItem {
+            id: hostnameButton
+
             width: toolBarRow.width - (reloadButton.width + backIcon.width
                                       + closeButton.width
                                       + findButton.width + saveButton.width) + Theme.paddingMedium
-            color: Theme.highlightColor
+            height: parent.height
+            enabled: toolBarRow.connectionDetailsEnabled
+            onClicked: pageStack.push(connectionPage)
 
-            text: {
-                if (url) {
-                    return WebUtils.displayableUrl(url)
-                } else {
-                    // Keep the translation id insync with ToolBar.qml's
-                    //% "Loading"
-                    //: Loading text that is visible when url is not yet resolved.
-                    return qsTrId("sailfish_captiveportal-la-loading")
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                color: hostnameButton.highlighted ? Theme.primaryColor : Theme.highlightColor
+
+                text: {
+                    if (url) {
+                        return WebUtils.displayableUrl(url)
+                    } else {
+                        // Keep the translation id insync with ToolBar.qml's
+                        //% "Loading"
+                        //: Loading text that is visible when url is not yet resolved.
+                        return qsTrId("sailfish_captiveportal-la-loading")
+                    }
                 }
-            }
 
-            truncationMode: TruncationMode.Fade
+                truncationMode: TruncationMode.Fade
+            }
         }
 
         Shared.ExpandingButton {
