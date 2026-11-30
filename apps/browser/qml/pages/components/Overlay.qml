@@ -407,7 +407,6 @@ Shared.Background {
                 height: toolBar.rowHeight
                 textLeftMargin: overlay.horizontalMargin
                 textRightMargin: overlay.horizontalMargin
-                focusOutBehavior: FocusBehavior.ClearPageFocus
                 font {
                     pixelSize: Theme.fontSizeLarge
                     family: Theme.fontFamilyHeading
