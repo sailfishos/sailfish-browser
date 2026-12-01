@@ -80,7 +80,14 @@ Browser::Browser(QQuickView *view, const QString &dataPath, QObject *parent)
     Q_ASSERT(view);
     Q_ASSERT(qGuiApp);
 
-    SailfishOS::WebEngine::initialize(BrowserAppInfo::profileName());
+    const bool sparse = BrowserAppInfo::sparse();
+    SailfishOS::WebEngine::initialize(BrowserAppInfo::profileName(), !sparse);
+    if (sparse) {
+        SailfishOS::WebEngine *engine = SailfishOS::WebEngine::instance();
+        engine->addComponentManifest(applicationFilePath()
+                + QStringLiteral("shared/sparse/sparse.manifest"));
+        QTimer::singleShot(0, engine, [engine]() { engine->runEmbedding(); });
+    }
     SailfishOS::WebEngineSettings::initialize();
     SailfishOS::WebEngineSettings::instance()->setPreference(
             QStringLiteral("embedlite.pdfjs.integratedFind"),
