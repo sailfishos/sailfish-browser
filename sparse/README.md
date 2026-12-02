@@ -35,10 +35,14 @@ can use an HTTP(S) fallback when their target application is unavailable.
 
 ## Cross-site links
 
-The first top-level HTTP(S) page in each Sparse tab establishes its allowed
-origin. Clicking a web link to a different scheme, host or port leaves the
-current page open and shows a notice. Frames cannot change the allowed origin.
+The first committed top-level HTTP(S) page in each Sparse tab establishes its
+allowed origin, after any initial redirects. Later navigation to a different
+scheme, host or port is blocked with a notice, including form submissions,
+redirects and script-driven navigation. Popups inherit their opener's allowed
+origin. Frames cannot change the allowed origin; embedded resources can still
+load from other sites.
 
-Forms, redirects, script-driven navigation and external-app links keep their
-existing behaviour. The full browser, ordinary network sign-in and caller-owned
-authentication flows retain their own navigation policies.
+External-app links keep their existing behaviour. The full browser, ordinary
+network sign-in and caller-owned authentication flows retain their own
+navigation policies. Only Sparse registers the Browser-owned chrome manifest
+and parent-process navigation policy. No Gecko modification is required.
