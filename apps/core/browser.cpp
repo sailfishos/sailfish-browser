@@ -134,7 +134,6 @@ QString Browser::applicationFilePath()
 
 void Browser::openUrl(const QString &url)
 {
-    Q_D(Browser);
     if (BrowserAppInfo::sparse()) {
         QUrl target(url, QUrl::StrictMode);
         if (target.scheme().isEmpty() && !url.startsWith(QLatin1Char('-'))) {
@@ -163,13 +162,11 @@ void Browser::openSettings()
 
 void Browser::openNewTabView()
 {
-    Q_D(Browser);
     emit DeclarativeWebUtils::instance()->activateNewTabViewRequested();
 }
 
 void Browser::showChrome()
 {
-    Q_D(Browser);
     emit DeclarativeWebUtils::instance()->showChrome();
 }
 

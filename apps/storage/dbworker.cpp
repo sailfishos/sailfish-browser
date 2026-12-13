@@ -384,7 +384,11 @@ void DBWorker::getPersistentTabRestoreBatch()
     };
 
     const QStringList savedOrder = settingValue(QStringLiteral("tabOrder"))
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+            .split(QLatin1Char(','), Qt::SkipEmptyParts);
+#else
             .split(QLatin1Char(','), QString::SkipEmptyParts);
+#endif
     if (!savedOrder.isEmpty()) {
         QList<PersistentTabRestoreData> orderedTabs;
         QSet<int> orderedIds;

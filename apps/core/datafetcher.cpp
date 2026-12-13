@@ -46,7 +46,11 @@ void DataFetcher::fetch(const QString &url)
         QNetworkReply *reply = m_networkAccessManager.get(request);
         connect(reply, &QNetworkReply::finished, this, &DataFetcher::dataReady);
         connect(reply,
+#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+                static_cast<void (QNetworkReply::*)(QNetworkReply::NetworkError)>(&QNetworkReply::errorOccurred),
+#else
                 static_cast<void (QNetworkReply::*)(QNetworkReply::NetworkError)>(&QNetworkReply::error),
+#endif
                 this, &DataFetcher::error);
     }
 }
