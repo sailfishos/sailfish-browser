@@ -132,7 +132,7 @@ SecureActionAuthenticatorAdaptor::SecureActionAuthenticatorAdaptor(SecureAction 
 
 void SecureActionAuthenticatorAdaptor::PermissionGranted(uint)
 {
-    if (!calledFromDBus() || message().service() != m_secureAction->m_serviceWatcher->owner()) {
+    if (!m_secureAction->isDeviceLockCaller()) {
         qWarning() << "Ignoring device-lock permission from unexpected D-Bus caller";
         return;
     }
@@ -150,7 +150,7 @@ void SecureActionAuthenticatorAdaptor::PermissionGranted(uint)
 
 void SecureActionAuthenticatorAdaptor::Aborted()
 {
-    if (!calledFromDBus() || message().service() != m_secureAction->m_serviceWatcher->owner()) {
+    if (!m_secureAction->isDeviceLockCaller()) {
         qWarning() << "Ignoring device-lock abort from unexpected D-Bus caller";
         return;
     }
@@ -171,6 +171,12 @@ SecureAction::SecureAction(QObject *parent)
 SecureAction::~SecureAction()
 {
     cancel();
+}
+
+bool SecureAction::isDeviceLockCaller() const
+{
+    // Qt sets the D-Bus context on the adaptor's parent.
+    return calledFromDBus() && QDBusContext::message().service() == m_serviceWatcher->owner();
 }
 
 bool SecureAction::isAvailable() const
