@@ -27,7 +27,7 @@ QT_END_NAMESPACE
 
 class SecureAction;
 
-class SecureActionAuthenticatorAdaptor : public QDBusAbstractAdaptor, protected QDBusContext
+class SecureActionAuthenticatorAdaptor : public QDBusAbstractAdaptor
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.nemomobile.devicelock.client.Authenticator")
@@ -42,7 +42,7 @@ private:
     SecureAction * const m_secureAction;
 };
 
-class SecureAction : public QObject
+class SecureAction : public QObject, protected QDBusContext
 {
     Q_OBJECT
     Q_PROPERTY(bool available READ isAvailable NOTIFY availableChanged)
@@ -67,6 +67,7 @@ private:
     friend class SecureActionAuthenticatorAdaptor;
     class ServiceWatcher;
 
+    bool isDeviceLockCaller() const;
     void setAvailable(bool available);
     void cancel();
 
