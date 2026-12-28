@@ -19,6 +19,7 @@
 #include <QDir>
 #include <QDBusPendingCallWatcher>
 #include <QFile>
+#include <QRegularExpression>
 #include <QDebug>
 
 #include <webengine.h>
@@ -62,6 +63,10 @@ void DownloadManager::recvObserve(const QString message, const QVariant data)
     QString targetPath = dataMap.value(QStringLiteral("targetPath")).toString();
     bool isSaveAsPdf = dataMap.value(QStringLiteral("saveAsPdf")).toBool();
     qulonglong downloadId(dataMap.value(QStringLiteral("id")).toULongLong());
+
+    if (targetPath.startsWith("~/")) {
+        targetPath.replace(QRegularExpression("^~"), QDir::homePath());
+    }
 
     if (m_pendingTransferCreations.contains(downloadId)) {
         if (msg != QLatin1Literal("dl-start")) {
