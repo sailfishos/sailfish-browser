@@ -72,6 +72,7 @@ private:
 
     TransferEngineInterface *m_transferClient;
 
+    bool m_percentageOnly = false;
     bool m_pdfPrinting;
 
     friend class Browser;

@@ -133,9 +133,31 @@ void DownloadManager::recvObserve(const QString message, const QVariant data)
             }
         });
     } else if (msg == QLatin1Literal("dl-progress")) {
-        qreal progress(dataMap.value(QStringLiteral("percent")).toULongLong() / 100.0);
+        const int transferId = m_download2transferMap.value(downloadId);
+        const double progress = dataMap.value(QStringLiteral("percent")).toDouble() / 100.0;
         qCInfo(lcDownloadLog) << "Browser update download progress:" << progress;
-        m_transferClient->updateTransferProgress(m_download2transferMap.value(downloadId), progress);
+        // A completed stream can reach 100% without ever reporting a total.
+        if (m_percentageOnly || progress == 1.0 || !dataMap.contains(QStringLiteral("currentBytes"))) {
+            m_transferClient->updateTransferProgress(transferId, progress);
+        } else {
+            // Call by name so Browser also builds with older transfer engine headers.
+            const qlonglong currentBytes = dataMap.value(QStringLiteral("currentBytes")).toLongLong();
+            const qlonglong totalBytes = dataMap.value(QStringLiteral("totalBytes")).toLongLong();
+            QDBusPendingCall call = m_transferClient->asyncCall(QStringLiteral("updateDownloadProgress"),
+                                                               transferId, currentBytes, totalBytes);
+            auto *watcher = new QDBusPendingCallWatcher(call, this);
+            connect(watcher, &QDBusPendingCallWatcher::finished, this,
+                    [this, downloadId, transferId, progress](QDBusPendingCallWatcher *watcher) {
+                watcher->deleteLater();
+                if (watcher->error().type() == QDBusError::UnknownMethod) {
+                    m_percentageOnly = true;
+                    if (m_statusCache.value(downloadId) == DownloadStatus::Started
+                            && m_download2transferMap.value(downloadId) == transferId) {
+                        m_transferClient->updateTransferProgress(transferId, progress);
+                    }
+                }
+            });
+        }
     } else if (msg == QLatin1Literal("dl-done")) {
         qCInfo(lcDownloadLog) << "Browser download done.";
         m_transferClient->finishTransfer(m_download2transferMap.value(downloadId),
