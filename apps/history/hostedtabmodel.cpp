@@ -847,7 +847,11 @@ void HostedTabModel::restoreDesktopModes()
     }
 
     const QStringList desktopModeIds = DBManager::instance()->getSetting(
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+                "desktopModeTabs").split(QLatin1Char(','), Qt::SkipEmptyParts);
+#else
                 "desktopModeTabs").split(QLatin1Char(','), QString::SkipEmptyParts);
+#endif
     QSet<int> enabledIds;
     for (const QString &desktopModeId : desktopModeIds) {
         bool ok = false;

@@ -119,9 +119,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
         }
 
         QDBusConnection::sessionBus().asyncCall(message);
-        if (QCoreApplication::hasPendingEvents()) {
-            QCoreApplication::processEvents();
-        }
+        QCoreApplication::processEvents();
 
         return 0;
     }
