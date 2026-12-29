@@ -247,10 +247,11 @@ void tst_declarativehistorymodel::setTitleRefreshesFilteredResults()
     const QString url(QStringLiteral("http://www.foobar.com/post/"));
     const QString title(QStringLiteral("Forum post title"));
 
-    historyModel->add(url, QString());
+    // Drain the unfiltered result before waiting for the filtered search.
+    addEntries(QList<HistoryEntry>() << HistoryEntry(url, QString()));
     verifySearchResult(QStringLiteral("Forum post"), 0);
 
-    QSignalSpy historyAvailable(DBManager::instance(), SIGNAL(historyAvailable(QList<Link>)));
+    QSignalSpy historyAvailable(DBManager::instance(), &DBManager::historyAvailable);
     historyModel->setTitle(url, title);
     waitSignals(historyAvailable, 1);
 
