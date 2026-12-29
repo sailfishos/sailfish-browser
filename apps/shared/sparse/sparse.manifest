@@ -1,0 +1,2 @@
+content sparse-browser .
+override chrome://embedlitechrome/content/browser.xhtml chrome://sparse-browser/content/browser.xhtml

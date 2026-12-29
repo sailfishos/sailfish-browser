@@ -46,6 +46,34 @@ BrowserContentView {
         }
     }
 
+    function sparseNavigationPolicy(tabId, uri) {
+        var id = String(tabId)
+        var current = id
+        var seen = {}
+        var snapshot = tabModel.snapshot()
+        // Popups inherit the originating tab's site, even before they commit.
+        while (current && !seen[current] && !_sparseNavigationOrigins[id]) {
+            seen[current] = true
+            if (_sparseNavigationOrigins[current]) {
+                _sparseNavigationOrigins[id] = _sparseNavigationOrigins[current]
+                break
+            }
+            var parent = ""
+            for (var i = 0; i < snapshot.length; ++i) {
+                if (String(snapshot[i].tabId) === current) parent = String(snapshot[i].openerId || "")
+            }
+            current = parent
+        }
+        if (!_sparseNavigationOrigins[id] && /^https?:\/\//.test(uri)) {
+            _sparseNavigationOrigins[id] = uri
+        }
+        // An empty reply releases a new tab's initial navigation. Existing tabs
+        // must receive their retained origin before a replacement browser loads.
+        sendAsyncMessageToTab(id, "Sparse:NavigationPolicy", {
+            "uri": _sparseNavigationOrigins[id] || ""
+        })
+    }
+
     function retainSparseNavigationOrigins(snapshot) {
         var origins = {}
         for (var i = 0; i < snapshot.length; ++i) {
@@ -442,6 +470,12 @@ BrowserContentView {
         }
     }
     onRecvAsyncMessageFromTab: {
+        if (WebUtils.sparse && message === "Sparse:NavigationPolicy") {
+            sparseNavigationPolicy(tabId, data.uri)
+        }
+        if (WebUtils.sparse && message === "embed:NavigationBlocked") {
+            blockedLinkNotice.show()
+        }
         if (WebUtils.sparse && message === "Sparse:NavigationOrigin") {
             sparseNavigationOrigin(tabId, data.uri)
         }
@@ -484,7 +518,8 @@ BrowserContentView {
         } else {
             loadFrameScript("file:///usr/share/sailfish-captiveportal/pages/captiveportal.js")
         }
-        var listeners = ["embed:OpenLink", "embed:viewportfit", "embed:pageMetadata",
+        var listeners = ["Sparse:NavigationPolicy", "embed:NavigationBlocked",
+                         "embed:OpenLink", "embed:viewportfit", "embed:pageMetadata",
                          "embed:fullscreenchanged", "embed:alert", "embed:confirm",
                          "embed:prompt", "embed:auth", "embed:login", "embed:permissions",
                          "embed:webrtcrequest", "embed:select", "embed:selectasync",
