@@ -25,6 +25,7 @@ Item {
     property bool videoActive
     property bool audioActive
     property bool mediaPlaybackActive
+    property bool videoPlaybackActive
     readonly property alias displayOff: screenBlanked.blanked
     property bool background
     property bool foreground: !background
@@ -164,7 +165,7 @@ Item {
 
     DisplayBlanking {
         // This is stopping screen blank timer.
-        preventBlanking: videoActive && foreground
+        preventBlanking: (videoActive || videoPlaybackActive) && foreground
     }
 
     Timer {
@@ -195,6 +196,13 @@ Item {
         enabled: audioActive || videoActive
         applicationClass: "player"
         autoRelease: true
+
+        onReleasedByManager: {
+            var controller = WebEngine.mediaController
+            if (mediaPlaybackActive && controller.canPause && controller.playbackState === "Playing") {
+                controller.pause()
+            }
+        }
 
         Resource {
             type: Resource.AudioPlayback

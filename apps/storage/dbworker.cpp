@@ -35,7 +35,7 @@
 #define QUOTE(arg) #arg
 #define STR(arg) QUOTE(arg)
 
-#define MAX_BROWSER_HISTORY_SIZE 2000
+#define MAX_BROWSER_HISTORY_SIZE 6000
 
 static const char * const create_table_tab =
         "CREATE TABLE tab (tab_id INTEGER PRIMARY KEY,\n"
@@ -110,7 +110,7 @@ void DBWorker::init()
             execute(query);
         }
     } else {
-        // Limit history size to 2000 entries
+        // Keep the most recently visited pages.
         QSqlQuery cleanupHistory = prepare("DELETE FROM browser_history WHERE id NOT IN (SELECT id from browser_history"\
                                            " ORDER BY date DESC LIMIT " STR(MAX_BROWSER_HISTORY_SIZE) ");");
         if (!execute(cleanupHistory)) {

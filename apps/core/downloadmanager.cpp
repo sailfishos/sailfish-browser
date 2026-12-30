@@ -133,9 +133,17 @@ void DownloadManager::recvObserve(const QString message, const QVariant data)
             }
         });
     } else if (msg == QLatin1Literal("dl-progress")) {
-        qreal progress(dataMap.value(QStringLiteral("percent")).toULongLong() / 100.0);
+        const int transferId = m_download2transferMap.value(downloadId);
+        const double progress = dataMap.value(QStringLiteral("percent")).toDouble() / 100.0;
         qCInfo(lcDownloadLog) << "Browser update download progress:" << progress;
-        m_transferClient->updateTransferProgress(m_download2transferMap.value(downloadId), progress);
+        // A completed stream can reach 100% without ever reporting a total.
+        if (progress == 1.0) {
+            m_transferClient->updateTransferProgress(transferId, progress);
+        } else {
+            const qlonglong currentBytes = dataMap.value(QStringLiteral("currentBytes")).toLongLong();
+            const qlonglong totalBytes = dataMap.value(QStringLiteral("totalBytes")).toLongLong();
+            m_transferClient->updateDownloadProgress(transferId, currentBytes, totalBytes);
+        }
     } else if (msg == QLatin1Literal("dl-done")) {
         qCInfo(lcDownloadLog) << "Browser download done.";
         m_transferClient->finishTransfer(m_download2transferMap.value(downloadId),

@@ -114,6 +114,14 @@ Page {
         value: browserPage.hostedMediaPlaying
     }
 
+    Binding {
+        target: webView.resourceController
+        property: "videoPlaybackActive"
+        value: browserPage.active && !browserPage.hostedTabCrashed && !!chromeHostView
+               && chromeHostView.videoTabId !== ""
+               && chromeHostView.videoTabId === chromeHostView.selectedTabId
+    }
+
     function raiseMediaController(controller) {
         var host = chromeHostLoader.item
         if (!controller.available || controller.privateBrowsing
@@ -1747,6 +1755,11 @@ Page {
                 }
             }
             break
+        case "embed:videoPlayback":
+            if (selected || (!data.active && hostView.videoTabId === targetTabId)) {
+                hostView.videoTabId = data.active ? targetTabId : ""
+            }
+            break
         case "embed:pageMetadata":
             if (selected && (!data.url || (tab && data.url === String(tab.location)))) {
                 if (data.title) {
@@ -1834,7 +1847,7 @@ Page {
         var listeners = [ "Content:SelectionRange", "Content:SelectionCopied",
                           "Content:SelectionSwap", "embed:clipboardreadpaste",
                           "embed:fullscreenchanged", "chrome:contentloaded",
-                          "embed:pageMetadata", "embed:internalPage",
+                          "embed:pageMetadata", "embed:internalPage", "embed:videoPlayback",
                           "Link:SetIcon", "Link:AddFeed",
                           "Link:AddSearch", "embed:find",
                           "embed:contentOrientationChanged", "embed:viewportfit",
@@ -1849,6 +1862,7 @@ Page {
         for (var index = 0; index < listeners.length; ++index) {
             hostView.addMessageListener(listeners[index])
         }
+        hostView.loadFrameScript("file:///usr/share/sailfish-browser/shared/VideoPlayback.js")
     }
 
     function refreshRuntimeHistory() {
@@ -2616,6 +2630,7 @@ Page {
                     property: "surfaceColor"
                     value: browserPage.contentFullscreen ? "black" : browserPage._hostedSurfaceColor
                 }
+                property string videoTabId
                 property alias hostedSession: tabSession
                 readonly property var browserTabModel: privateMode
                                                        ? webView.privateTabModel : webView.persistentTabModel

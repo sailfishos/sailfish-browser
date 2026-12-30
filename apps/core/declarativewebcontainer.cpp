@@ -384,9 +384,17 @@ void DeclarativeWebContainer::setChromeWindow(QObject *window)
 {
     QQuickView *view = qobject_cast<QQuickView *>(window);
     if (view && view != m_chromeWindow) {
+        if (m_nativeWindow && m_chromeWindow) {
+            disconnect(m_chromeWindow, &QWindow::contentOrientationChanged,
+                       m_nativeWindow, &QWindow::reportContentOrientationChange);
+        }
         m_chromeWindow = view;
         if (m_nativeWindow) {
+            // The compositor uses the parent window's orientation for edge gestures.
             m_chromeWindow->setTransientParent(m_nativeWindow);
+            connect(m_chromeWindow, &QWindow::contentOrientationChanged,
+                    m_nativeWindow, &QWindow::reportContentOrientationChange);
+            m_nativeWindow->reportContentOrientationChange(m_chromeWindow->contentOrientation());
             if (!BrowserAppInfo::sparse()) m_nativeWindow->showFullScreen();
         }
         if (!BrowserAppInfo::sparse()) m_chromeWindow->showFullScreen();
