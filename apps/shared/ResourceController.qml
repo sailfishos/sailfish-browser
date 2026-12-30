@@ -197,6 +197,13 @@ Item {
         applicationClass: "player"
         autoRelease: true
 
+        onReleasedByManager: {
+            var controller = WebEngine.mediaController
+            if (mediaPlaybackActive && controller.canPause && controller.playbackState === "Playing") {
+                controller.pause()
+            }
+        }
+
         Resource {
             type: Resource.AudioPlayback
         }
